@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id              String          @id @default(uuid())
+  nome            String
+  email           String          @unique
+  senha_hash      String
+  criado_em       DateTime        @default(now())
+  atualizado_em   DateTime        @updatedAt
+  jogos           Jogo[]
+  integracoes     Integracao[]
+  import_logs     ImportLog[]
+  assistente_actions AssistenteAction[]
+}
+
+model Plataforma {
+  id    Int     @id @default(autoincrement())
+  slug  String  @unique
+  nome  String
+  jogos Jogo[]
+}
+
+model Jogo {
+  id                String    @id @default(uuid())
+  usuario_id        String
+  usuario           Usuario   @relation(fields: [usuario_id], references: [id])
+  titulo            String
+  plataforma_id     Int
+  plataforma        Plataforma @relation(fields: [plataforma_id], references: [id])
+  capa_url          String?
+  nota_pessoal      Float?
+  concluido         Boolean   @default(false)
+  progresso_percent Float     @default(0)
+  criado_em         DateTime  @default(now())
+  atualizado_em     DateTime  @updatedAt
+  trofeus           Trofeu[]
+  assistente_actions AssistenteAction[] // Adicionado
+}
+
+enum TipoTrofeu {
+  Bronze
+  Prata
+  Ouro
+  Platina
+  Outros
+}
+
+model Trofeu {
+  id            String      @id @default(uuid())
+  jogo_id       String
+  jogo          Jogo        @relation(fields: [jogo_id], references: [id])
+  nome          String
+  tipo          TipoTrofeu
+  descricao     String?
+  pontos        Int
+  obtido        Boolean     @default(false)
+  data_obtencao DateTime?   @db.Date
+  assistente_actions AssistenteAction[] // Adicionado
+}
+
+enum TipoIntegracao {
+  xbox
+  psn
+  steam
+}
+
+model Integracao {
+  id              String         @id @default(uuid())
+  usuario_id      String
+  usuario         Usuario        @relation(fields: [usuario_id], references: [id])
+  tipo            TipoIntegracao
+  provider_user_id String
+  access_token    String
+  refresh_token   String?
+  ultimo_sync     DateTime?      @updatedAt
+}
+
+enum TipoImportLog {
+  json
+  csv
+}
+
+enum StatusImportLog {
+  pendente
+  ok
+  erro
+}
+
+model ImportLog {
+  id          String        @id @default(uuid())
+  usuario_id  String
+  usuario     Usuario       @relation(fields: [usuario_id], references: [id])
+  tipo        TipoImportLog
+  arquivo_url String
+  status      StatusImportLog @default(pendente)
+  detalhes    String?
+  criado_em   DateTime      @default(now())
+}
+
+enum TipoAssistenteAction {
+  reminder
+  strategy
+  checklist
+}
+
+model AssistenteAction {
+  id          String             @id @default(uuid())
+  usuario_id  String
+  usuario     Usuario            @relation(fields: [usuario_id], references: [id])
+  jogo_id     String?
+  jogo        Jogo?              @relation(fields: [jogo_id], references: [id])
+  trofeu_id   String?
+  trofeu      Trofeu?            @relation(fields: [trofeu_id], references: [id])
+  tipo        TipoAssistenteAction
+  conteudo    String
+  criado_em   DateTime           @default(now())
+}
+
